@@ -232,7 +232,11 @@ describe('applyReleasePlan', () => {
 
   test('keeps exact-version pins exact (plain and workspace:)', async () => {
     const coreDir = await setupPackage('core', '1.0.0');
-    const deps = { dependencies: { core: '1.0.0' }, optionalDependencies: { core: 'workspace:1.0.0' } };
+    const deps = {
+      dependencies: { core: '1.0.0' },
+      devDependencies: { core: 'v1.0.0' },
+      optionalDependencies: { core: 'workspace:1.0.0' },
+    };
     const appDir = await setupPackage('app', '1.0.0', deps);
 
     const packages = new Map<string, WorkspacePackage>();
@@ -264,6 +268,7 @@ describe('applyReleasePlan', () => {
 
     const appPkg = await readJson<Record<string, Record<string, string>>>(resolve(appDir, 'package.json'));
     expect(appPkg.dependencies!.core).toBe('1.1.0');
+    expect(appPkg.devDependencies!.core).toBe('1.1.0');
     expect(appPkg.optionalDependencies!.core).toBe('workspace:1.1.0');
   });
 

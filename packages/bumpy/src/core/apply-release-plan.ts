@@ -11,6 +11,7 @@ import {
 } from '../utils/fs.ts';
 import { generateChangelogEntry, prependToChangelog, loadFormatter } from './changelog.ts';
 import { getBumpyDir } from './config.ts';
+import { isValidVersion } from './semver.ts';
 import type { ReleasePlan, WorkspacePackage, BumpyConfig } from '../types.ts';
 
 /** Apply the release plan: bump versions, update changelogs, delete bump files */
@@ -105,8 +106,9 @@ function updateRange(range: string, newVersion: string): string {
     return range; // don't touch wildcards or workspace shorthands
   }
 
-  // An exact pin (a bare version, no operator) stays an exact pin of the new version
-  if (/^\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?(?:\+[0-9A-Za-z.-]+)?$/.test(cleanRange)) {
+  // An exact pin (a bare version, no operator) stays an exact pin of the new version.
+  // isValidVersion uses the same parser as range matching, so v1.2.0 and padded pins count too.
+  if (isValidVersion(cleanRange)) {
     return `${protocol}${newVersion}`;
   }
 
