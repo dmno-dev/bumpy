@@ -471,7 +471,8 @@ async function resolveProtocolsInPlace(
           const depPkg = packages.get(depName);
           const depRelease = releaseMap.get(depName);
           const version = depRelease?.newVersion || depPkg?.version || '0.0.0';
-          const prefix = cleanRange === '*' ? '^' : cleanRange;
+          // workspace:* publishes as the exact version, the way pnpm resolves it at pack time
+          const prefix = cleanRange === '*' ? '' : cleanRange;
           resolved = `${prefix}${version}`;
         } else {
           resolved = cleanRange;

@@ -230,6 +230,43 @@ describe('applyReleasePlan', () => {
     expect(deps.core).toBe('workspace:^2.0.0');
   });
 
+  test('keeps exact-version pins exact (plain and workspace:)', async () => {
+    const coreDir = await setupPackage('core', '1.0.0');
+    const deps = { dependencies: { core: '1.0.0' }, optionalDependencies: { core: 'workspace:1.0.0' } };
+    const appDir = await setupPackage('app', '1.0.0', deps);
+
+    const packages = new Map<string, WorkspacePackage>();
+    for (const [name, dir, extra] of [
+      ['core', coreDir, {}],
+      ['app', appDir, deps],
+    ] as const) {
+      packages.set(name, {
+        name,
+        version: '1.0.0',
+        dir,
+        relativeDir: `packages/${name}`,
+        packageJson: { name, version: '1.0.0', ...extra },
+        private: false,
+        dependencies: {},
+        devDependencies: {},
+        peerDependencies: {},
+        optionalDependencies: {},
+        ...extra,
+      });
+    }
+
+    const coreRelease = makeRelease('core', '1.1.0', { type: 'minor', oldVersion: '1.0.0' });
+    const appRelease = makeRelease('app', '1.0.1', { oldVersion: '1.0.0', isDependencyBump: true });
+
+    await ensureDir(resolve(tmpDir, '.bumpy'));
+
+    await applyReleasePlan(makeReleasePlan([coreRelease, appRelease]), packages, tmpDir, makeConfig());
+
+    const appPkg = await readJson<Record<string, Record<string, string>>>(resolve(appDir, 'package.json'));
+    expect(appPkg.dependencies!.core).toBe('1.1.0');
+    expect(appPkg.optionalDependencies!.core).toBe('workspace:1.1.0');
+  });
+
   test('preserves workspace shorthand (workspace:^, workspace:~, workspace:*)', async () => {
     const coreDir = await setupPackage('core', '1.0.0');
     const appDir = await setupPackage('app', '1.0.0', {

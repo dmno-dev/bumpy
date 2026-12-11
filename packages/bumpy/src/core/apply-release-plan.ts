@@ -105,5 +105,10 @@ function updateRange(range: string, newVersion: string): string {
     return range; // don't touch wildcards or workspace shorthands
   }
 
+  // An exact pin (a bare version, no operator) stays an exact pin of the new version
+  if (/^\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?(?:\+[0-9A-Za-z.-]+)?$/.test(cleanRange)) {
+    return `${protocol}${newVersion}`;
+  }
+
   return `${protocol}${prefix}${newVersion}`;
 }
