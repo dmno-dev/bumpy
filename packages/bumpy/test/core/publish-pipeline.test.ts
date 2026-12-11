@@ -227,6 +227,41 @@ describe('publishPackages', () => {
     expect(deps.core).toBe('^1.1.0');
   });
 
+  test('workspace:* resolves to the exact version for in-place publish', async () => {
+    const coreDir = resolve(tmpDir, 'packages/core');
+    const appDir = resolve(tmpDir, 'packages/app');
+    await ensureDir(coreDir);
+    await ensureDir(appDir);
+
+    await writeJson(resolve(coreDir, 'package.json'), { name: 'core', version: '1.1.0' });
+    await writeJson(resolve(appDir, 'package.json'), {
+      name: 'app',
+      version: '1.0.1',
+      optionalDependencies: { core: 'workspace:*' },
+    });
+    await setupGitRepo();
+
+    const packages = new Map<string, WorkspacePackage>();
+    packages.set('core', makePkg('core', '1.1.0', { dir: coreDir }));
+    packages.set('app', makePkg('app', '1.0.1', { dir: appDir, optionalDependencies: { core: 'workspace:*' } }));
+
+    const depGraph = new DependencyGraph(packages);
+    const base = { bumpFiles: [], isDependencyBump: false, isCascadeBump: false, isGroupBump: false, bumpSources: [] };
+    const plan: ReleasePlan = {
+      bumpFiles: [],
+      warnings: [],
+      releases: [
+        { ...base, name: 'core', type: 'minor', oldVersion: '1.0.0', newVersion: '1.1.0' },
+        { ...base, name: 'app', type: 'patch', oldVersion: '1.0.0', newVersion: '1.0.1', isDependencyBump: true },
+      ],
+    };
+
+    await publishPackages(plan, packages, depGraph, IN_PLACE_CONFIG, tmpDir, { dryRun: true });
+
+    const appPkg = await readJson<Record<string, unknown>>(resolve(appDir, 'package.json'));
+    expect((appPkg.optionalDependencies as Record<string, string>).core).toBe('1.1.0');
+  });
+
   test('catalog: protocol resolution for publish', async () => {
     const appDir = resolve(tmpDir, 'packages/app');
     await ensureDir(appDir);
